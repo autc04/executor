@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <time.h>
 #include <assert.h>
+#include <base/mactype.h> /* GUEST<>: the on-disk fields are big-endian */
 /*
  * NOTE: All the info here has been grabbed from hfs/hfs.h.
  *   I don't expect this stuff to change, but you never know ...
@@ -56,67 +57,67 @@ typedef unsigned int OSType;
 
 typedef struct
 {
-    short v;
-    short h;
+    Executor::GUEST<int16_t> v;
+    Executor::GUEST<int16_t> h;
 } Point;
 
 typedef struct
 {
-    OSType fdType;
-    OSType fdCreator;
-    unsigned short fdFlags;
+    Executor::GUEST<uint32_t> fdType;
+    Executor::GUEST<uint32_t> fdCreator;
+    Executor::GUEST<uint16_t> fdFlags;
     Point fdLocation;
-    unsigned short fdFldr;
+    Executor::GUEST<uint16_t> fdFldr;
 } FInfo;
 
 typedef struct
 {
-    unsigned short blockstart;
-    unsigned short blockcount;
+    Executor::GUEST<uint16_t> blockstart;
+    Executor::GUEST<uint16_t> blockcount;
 } xtntdesc, xtntrec[3]; /* WILL NEED Cx() */
 
 typedef struct
 {
-    unsigned short drSigWord; /* 0 */
-    int drCrDate; /* 2 */
-    int drLsMod; /* 6 */
-    unsigned short drAtrb; /* 10 */
-    unsigned short drNmFls; /* 12 */
-    unsigned short drVBMSt; /* 14 */
-    unsigned short drAllocPtr; /* 16 */
-    unsigned short drNmAlBlks; /* 18 */
-    int drAlBlkSiz; /* 20 */
-    int drClpSiz;
-    unsigned short drAlBlSt;
-    int drNxtCNID;
-    unsigned short drFreeBks;
+    Executor::GUEST<uint16_t> drSigWord; /* 0 */
+    Executor::GUEST<int32_t> drCrDate; /* 2 */
+    Executor::GUEST<int32_t> drLsMod; /* 6 */
+    Executor::GUEST<uint16_t> drAtrb; /* 10 */
+    Executor::GUEST<uint16_t> drNmFls; /* 12 */
+    Executor::GUEST<uint16_t> drVBMSt; /* 14 */
+    Executor::GUEST<uint16_t> drAllocPtr; /* 16 */
+    Executor::GUEST<uint16_t> drNmAlBlks; /* 18 */
+    Executor::GUEST<int32_t> drAlBlkSiz; /* 20 */
+    Executor::GUEST<int32_t> drClpSiz;
+    Executor::GUEST<uint16_t> drAlBlSt;
+    Executor::GUEST<int32_t> drNxtCNID;
+    Executor::GUEST<uint16_t> drFreeBks;
     unsigned char drVN[28];
-    int drVolBkUp;
-    unsigned short drVSeqNum;
-    int drWrCnt;
-    int drXTClpSiz;
-    int drCTClpSiz;
-    unsigned short drNmRtDirs;
-    int drFilCnt;
-    int drDirCnt;
-    int drFndrInfo[8];
-    unsigned short drVCSize;
-    unsigned short drVCBMSize;
-    unsigned short drCtlCSize;
-    int drXTFlSize;
+    Executor::GUEST<int32_t> drVolBkUp;
+    Executor::GUEST<uint16_t> drVSeqNum;
+    Executor::GUEST<int32_t> drWrCnt;
+    Executor::GUEST<int32_t> drXTClpSiz;
+    Executor::GUEST<int32_t> drCTClpSiz;
+    Executor::GUEST<uint16_t> drNmRtDirs;
+    Executor::GUEST<int32_t> drFilCnt;
+    Executor::GUEST<int32_t> drDirCnt;
+    Executor::GUEST<int32_t> drFndrInfo[8];
+    Executor::GUEST<uint16_t> drVCSize;
+    Executor::GUEST<uint16_t> drVCBMSize;
+    Executor::GUEST<uint16_t> drCtlCSize;
+    Executor::GUEST<int32_t> drXTFlSize;
     xtntrec drXTExtRec;
-    int drCTFlSize;
+    Executor::GUEST<int32_t> drCTFlSize;
     xtntrec drCTExtRec;
 } volumeinfo, *volumeinfoPtr, **volumeinfoHandle;
 
 typedef struct
 {
-    int ndFLink;
-    int ndBLink;
+    Executor::GUEST<int32_t> ndFLink;
+    Executor::GUEST<int32_t> ndBLink;
     unsigned char ndType;
     char ndLevel;
-    short ndNRecs;
-    unsigned short idunno;
+    Executor::GUEST<int16_t> ndNRecs;
+    Executor::GUEST<uint16_t> idunno;
 } btnode;
 
 typedef enum { indexnode,
@@ -126,7 +127,7 @@ typedef struct
 {
     unsigned char ckrKeyLen;
     char ckrResrv1;
-    int ckrParID;
+    Executor::GUEST<int32_t> ckrParID;
     unsigned char ckrCName[32];
 } catkey;
 
@@ -134,8 +135,8 @@ typedef struct
 {
     unsigned char xkrKeyLen;
     unsigned char xkrFkType;
-    int xkrFNum;
-    unsigned short xkrFABN;
+    Executor::GUEST<int32_t> xkrFNum;
+    Executor::GUEST<uint16_t> xkrFABN;
 } xtntkey;
 
 typedef union {
@@ -153,21 +154,21 @@ typedef struct
     char filFlags;
     char filTyp;
     FInfo filUsrWds; /* not sure what form */
-    int filFlNum;
-    unsigned short filStBlk; /* I don't think this is used */
-    int filLgLen;
-    int filPyLen;
-    unsigned short filRStBlk; /* not used? */
-    int filRLgLen;
-    int filRPyLen;
-    int filCrDat;
-    int filMdDat;
-    int filBkDat;
-    int filFndrInfo[4];
-    unsigned short filClpSize;
+    Executor::GUEST<int32_t> filFlNum;
+    Executor::GUEST<uint16_t> filStBlk; /* I don't think this is used */
+    Executor::GUEST<int32_t> filLgLen;
+    Executor::GUEST<int32_t> filPyLen;
+    Executor::GUEST<uint16_t> filRStBlk; /* not used? */
+    Executor::GUEST<int32_t> filRLgLen;
+    Executor::GUEST<int32_t> filRPyLen;
+    Executor::GUEST<int32_t> filCrDat;
+    Executor::GUEST<int32_t> filMdDat;
+    Executor::GUEST<int32_t> filBkDat;
+    Executor::GUEST<int32_t> filFndrInfo[4];
+    Executor::GUEST<uint16_t> filClpSize;
     xtntrec filExtRec;
     xtntrec filRExtRec;
-    int filResrv;
+    Executor::GUEST<int32_t> filResrv;
 } filerec;
 
 #define DIRTYPE 1
@@ -176,15 +177,15 @@ typedef struct
 {
     char cdrType;
     char cdrResrv2;
-    unsigned short dirFlags;
-    unsigned short dirVal;
-    int dirDirID;
-    int dirCrDat;
-    int dirMdDat;
-    int dirBkDat;
-    int dirUsrInfo[4];
-    int dirFndrInfo[4];
-    int dirResrv[4];
+    Executor::GUEST<uint16_t> dirFlags;
+    Executor::GUEST<uint16_t> dirVal;
+    Executor::GUEST<int32_t> dirDirID;
+    Executor::GUEST<int32_t> dirCrDat;
+    Executor::GUEST<int32_t> dirMdDat;
+    Executor::GUEST<int32_t> dirBkDat;
+    Executor::GUEST<int32_t> dirUsrInfo[4];
+    Executor::GUEST<int32_t> dirFndrInfo[4];
+    Executor::GUEST<int32_t> dirResrv[4];
 } directoryrec;
 
 #define THREADTYPE 3
@@ -194,7 +195,7 @@ typedef struct
     char cdrType;
     char cdrResrv2;
     char thdResrv[8];
-    int thdParID;
+    Executor::GUEST<int32_t> thdParID;
     unsigned char thdCName[32];
 } threadrec;
 
@@ -210,24 +211,24 @@ typedef enum { reading,
 
 typedef struct
 {
-    int flink; /* 0 */
-    int blink; /* 4 */
+    Executor::GUEST<int32_t> flink; /* 0 */
+    Executor::GUEST<int32_t> blink; /* 4 */
     unsigned char type; /* 8 */
     unsigned char dummy; /* 9 */
-    unsigned short hesthreejim; /* 10 */
-    int height; /* 12 */
-    int root; /* 16 */
-    int numentries; /* 20 */
-    int firstleaf; /* 24 */
-    int lastleaf; /* 28 */
-    unsigned short btnodesize; /* 32 */
-    unsigned short indexkeylen; /* 34 */
-    int nnodes; /* 36 */
-    int nfreenodes; /* 40 */
+    Executor::GUEST<uint16_t> hesthreejim; /* 10 */
+    Executor::GUEST<int32_t> height; /* 12 */
+    Executor::GUEST<int32_t> root; /* 16 */
+    Executor::GUEST<int32_t> numentries; /* 20 */
+    Executor::GUEST<int32_t> firstleaf; /* 24 */
+    Executor::GUEST<int32_t> lastleaf; /* 28 */
+    Executor::GUEST<uint16_t> btnodesize; /* 32 */
+    Executor::GUEST<uint16_t> indexkeylen; /* 34 */
+    Executor::GUEST<int32_t> nnodes; /* 36 */
+    Executor::GUEST<int32_t> nfreenodes; /* 40 */
     unsigned char reserved[72]; /* 44 */
     unsigned char dummy2[132]; /* 116 */
     unsigned char map[256]; /* 248 */
-    int unknown2[2]; /* 504 */
+    Executor::GUEST<int32_t> unknown2[2]; /* 504 */
 } btblock0;
 
 #pragma pack(pop)
