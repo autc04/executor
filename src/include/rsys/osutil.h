@@ -11,6 +11,9 @@
 
 namespace Executor
 {
+/* Sleeps `ms` milliseconds, taking interrupts meanwhile, as Delay does. */
+extern void ROMlib_sleep_ms(LONGINT ms);
+
 extern long long ROMlib_long_long_secs(Executor::INTEGER year, Executor::INTEGER month,
                                        Executor::INTEGER day, Executor::INTEGER hour,
                                        Executor::INTEGER minute, Executor::INTEGER second);
