@@ -38,6 +38,8 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        # The TickCount spin recognizer, with an injected clock.
+        tickspin.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp
