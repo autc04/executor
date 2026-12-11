@@ -5,6 +5,7 @@
 /* Forward declarations in FileMgr.h (DO NOT DELETE THIS LINE) */
 
 #include <base/common.h>
+#include <sound/legacydriver.h>
 #include <FileMgr.h>
 #include <hfs/hfs.h>
 #include <file/file.h>
@@ -369,14 +370,16 @@ OSErr Executor::PBRead(ParmBlkPtr pb, Boolean async)
     FAKEASYNC(pb, async, retval);
 }
 
-#define SOUND_DRIVER_REF (-4)
-#define ffMode 0
-
 OSErr Executor::PBWrite(ParmBlkPtr pb, Boolean async)
 {
     OSErr retval;
     HVCB *vcbp;
     DrvQExtra *dqp;
+
+    /* The old Sound Driver completes its writes itself, when they have
+       played (sound/legacydriver.cpp). */
+    if(pb->ioParam.ioRefNum == legacySoundDriverRefNum)
+        return legacy_sound_write(pb, async);
 
     switch(pb->ioParam.ioRefNum)
     {
@@ -409,16 +412,7 @@ OSErr Executor::PBWrite(ParmBlkPtr pb, Boolean async)
             retval = pb->ioParam.ioResult;
             break;
 
-#if 0
-    case SOUND_DRIVER_REF:
-	p = (char *) pb->ioParam.ioBuffer;
-	if (*(short *)p == ffMode) {
-	    n = pb->ioParam.ioReqCount;
-	    ROMlib_dosound(p + 4, n - 4, (void (*)(void)) 0);
-	}
-	retval = noErr;
-	break;
-#endif
+
         default:
             if(Volume *v = getFileVolume(pb))
                 retval = handleExceptions(*v, &Volume::PBWrite, pb);
