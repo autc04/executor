@@ -685,6 +685,11 @@ endif()
 target_link_libraries(romlib resources)
 target_link_libraries(romlib ${host_os_libs})
 
+# The HFS volume formatter (format_disk). Nothing in the emulator calls it
+# yet (DIZero has it commented out); the tests check the volumes it writes.
+add_library(mkvol STATIC mkvol/mkvol.h mkvol/mkvol_internal.h mkvol/mkvol.cpp)
+target_link_libraries(mkvol romlib)
+
 if(APPLE)
     set(platform_resource_files ../icon/executor.icns)
     set_source_files_properties(../icon/executor.icns PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")

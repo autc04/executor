@@ -24,6 +24,7 @@
 #define write _write /* Yahoo! "_" needed for "binary" output */
 #endif
 
+#include <ExMacTypes.h> /* the "FNDR"_4 literals */
 #include "mkvol_internal.h"
 #include "mkvol.h"
 
@@ -331,7 +332,7 @@ write_catalog(info_t *infop)
     char buf[SECSIZE];
     btnode *btp;
     catkey *catkeyp;
-    unsigned short *offsets;
+    Executor::GUEST<uint16_t> *offsets;  /* big-endian, like the nodes */
     directoryrec *dirp;
     threadrec *threadp;
     filerec *filep;
@@ -341,7 +342,7 @@ write_catalog(info_t *infop)
     fill_btblock0(infop, catalog);
 
     /* we use a negative offset */
-    offsets = (unsigned short *)(buf + sizeof(buf));
+    offsets = (Executor::GUEST<uint16_t> *)(buf + sizeof(buf));
 
     btp = (btnode *)buf;
     btp->ndFLink = 0;
