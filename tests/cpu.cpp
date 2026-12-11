@@ -112,6 +112,33 @@ TEST_F(CPU, execute68K)
     EXPECT_EQ(42, EM_D0);
 }
 
+/* Memory that has been freed may come back from the Memory Manager holding new
+ * code.  Whoever owns the memory next must run what it writes there, not
+ * syn68k's cached translation of the code that ran there before.  Shufflepuck
+ * Café 1.0 runs its startup CODE resource from the heap, releases it, then
+ * copies new code with ordinary stores into a fresh pointer at the same
+ * address.  Where the allocator places the next block depends on the heap's
+ * history, so the test writes through the old pointer to stand in for the
+ * next owner; a free block's data area holds no heap bookkeeping. */
+TEST_F(CPU, freedBlockRunsNewCode)
+{
+    auto writeAndRun = [](Ptr p, uint16_t value) -> uint32_t {
+        auto code = ptr_from_longint<GUEST<uint16_t>*>(ptr_to_longint(p));
+        code[0] = 0x303C;  //  MOVE.W ___, d0
+        code[1] = value;   //         #value
+        code[2] = 0x4E75;  //  RTS
+        EM_D0 = 0;
+        execute68K(ptr_to_longint(p));
+        return EM_D0 & 0xFFFF;
+    };
+
+    Ptr block = NewPtr(64);
+    ASSERT_NE(nullptr, block);
+    EXPECT_EQ(1u, writeAndRun(block, 1));
+    DisposePtr(block);
+    EXPECT_EQ(2u, writeAndRun(block, 2));
+}
+
 TEST_F(CPU, executePPC)
 {
     getPowerCore().r[3] = 0;
