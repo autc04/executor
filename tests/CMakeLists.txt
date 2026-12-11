@@ -38,6 +38,8 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        # The old Sound Driver, driven through its mixer entry point.
+        sound_legacy.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp

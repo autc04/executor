@@ -5,6 +5,7 @@
 /* Forward declarations in DeviceMgr.h (DO NOT DELETE THIS LINE) */
 
 #include <base/common.h>
+#include <sound/legacydriver.h>
 #include <DeviceMgr.h>
 #include <FileMgr.h>
 #include <MemoryMgr.h>
@@ -187,6 +188,13 @@ OSErr Executor::PBStatus(ParmBlkPtr pbp, Boolean a) /* IMII-186 */
 OSErr Executor::PBKillIO(ParmBlkPtr pbp, Boolean a) /* IMII-187 */
 {
     OSErr err;
+
+    if(pbp->cntrlParam.ioCRefNum == legacySoundDriverRefNum)
+    {
+        err = legacy_sound_kill();
+        pbp->ioParam.ioResult = err;
+        return err;
+    }
 
     pbp->cntrlParam.csCode = killCode;
     err = ROMlib_dispatch(pbp, a, Ctl, 0);
