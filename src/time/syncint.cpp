@@ -331,9 +331,22 @@ void SyncintTimer::wait()
     // triggers a call to syncint_post(), which will need to lock 'mutex'.
     lock.unlock();
 #else
-    sigset_t zero_mask;
-    sigemptyset(&zero_mask);
-    sigsuspend(&zero_mask);
+    /* The timer signal is unblocked while the emulator runs, so it can
+     * arrive, and its handler mark the interrupt pending, just before the
+     * wait starts. The timer is one-shot: sleeping then would wait for a
+     * signal that never comes. Block it, check, and only then sleep with
+     * it unblocked again, atomically. */
+    sigset_t alarm, previous;
+    sigemptyset(&alarm);
+    sigaddset(&alarm, SIGALRM);
+    pthread_sigmask(SIG_BLOCK, &alarm, &previous);
+    if(!INTERRUPT_PENDING())
+    {
+        sigset_t sleeping = previous;
+        sigdelset(&sleeping, SIGALRM);
+        sigsuspend(&sleeping);
+    }
+    pthread_sigmask(SIG_SETMASK, &previous, nullptr);
 #endif
 }
 
