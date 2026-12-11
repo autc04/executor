@@ -1383,7 +1383,14 @@ void Executor::C_SetEntryColor(PaletteHandle dst_palette, INTEGER entry_index,
     entry = &PALETTE_INFO(dst_palette)[entry_index];
     CI_RGB(entry) = *src_rgb_color;
 
-    pm_deallocate_entry(entry, false);
+    /* An animated entry keeps the screen entry it reserved: games set its
+     * color here and show it with AnimateEntry or AnimatePalette, frame
+     * after frame, without activating the palette again (Out of This
+     * World does), and AnimateEntry changes the screen only for an entry
+     * that holds one.  Other entries are matched again by the next
+     * ActivatePalette. */
+    if((CI_USAGE(entry) & pmAnimated) != pmAnimated)
+        pm_deallocate_entry(entry, false);
 
     PALETTE_SET_MODIFIED(dst_palette);
 }

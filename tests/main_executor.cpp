@@ -22,6 +22,7 @@ fs::path ExecutorTestTempDir;
 
 QDGlobals qd;
 #include <quickdraw/cquick.h>
+#include <quickdraw/image.h>
 #include <vdriver/vdriver.h>
 #include <ResourceMgr.h>
 
@@ -40,10 +41,12 @@ class MockVDriver : public VideoDriver
 {
     using VideoDriver::VideoDriver;
 
+    /* A 512 x 342 screen at the depth asked for (1 bit unless a test
+     * changes it with SetDepth, which passes 0 x 0 for "the same size"). */
     virtual bool setMode(int width, int height, int bpp,
                                 bool grayscale_p) override
     {
-        framebuffer_ = Framebuffer(512, 342, 1);
+        framebuffer_ = Framebuffer(512, 342, bpp ? bpp : 1);
         return true;
     }
 
@@ -121,6 +124,7 @@ public:
         ROMlib_eventinit();
 
         ROMlib_color_init();
+        image_inits();  // the window frames' images, as main() loads them
         InitGraf(&qd.thePort);
         InitFonts();
         InitWindows();
