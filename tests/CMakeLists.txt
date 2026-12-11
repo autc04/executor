@@ -38,6 +38,7 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        prefs_config_names.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp
