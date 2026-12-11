@@ -194,8 +194,10 @@ fetch_next_y:
     /* Compute the number of rows to blt. */
     num_rows = next_y - y;
 
-    /* Call the blitter function. */
-    ((void (*)(const blt_section_t *, uint8_t *, long, long))
+    /* Call the blitter function.  The pointer type must match the
+       generated function exactly (makerawblt.pl): calling through any
+       other function type is undefined, and WebAssembly traps on it. */
+    ((const void *const *(*)(const blt_section_t *, uint8_t *, long, long))
          xdblt_stub_table[FUNC_PTR])(section,
                                      ((uint8_t *)xdblt_dst_baseaddr
                                       + (y * (int)xdblt_dst_row_bytes)),
