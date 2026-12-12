@@ -524,6 +524,14 @@ int main(int argc, char **argv)
                     display_keyboard_choices();
             }
 
+            /* Load the keyboard layout now, before a program can patch the
+             * Resource Manager.  Key events and the control server translate
+             * keys with it at interrupt safe points; loaded later, it would
+             * run the program's own _ResourceStub there (Out of This World
+             * patches it).  Once loaded it stays locked in the system heap,
+             * so a later lookup finds it in memory. */
+            ROMlib_kchr_ptr();
+
             InitAppFiles(remainingArgs);
 
             InitFonts();
