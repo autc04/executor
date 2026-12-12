@@ -38,6 +38,8 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        # _MemoryDispatch: the Virtual Memory Manager without virtual memory.
+        memory_dispatch.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp

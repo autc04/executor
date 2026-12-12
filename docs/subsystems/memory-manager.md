@@ -54,6 +54,7 @@ master pointers. Non-relocatable blocks and locked handles (`LOCKBIT`) cannot be
 | `src/mman/memsize.h` | Default zone size constants |
 | `src/mman/tempmem.cpp` | Temporary memory (`TempNewHandle`, `TempNewPtr`) |
 | `src/mman/tempalloc.h` | Temporary allocation declarations |
+| `src/mman/memorydispatch.cpp` | `_MemoryDispatch`: the Virtual Memory Manager without virtual memory |
 
 ## Important Data Structures
 
@@ -92,3 +93,26 @@ master pointers. Non-relocatable blocks and locked handles (`LOCKBIT`) cannot be
   application compatibility issue.
 - The `_NewHandle_copy_ptr_flags` / `_NewPtr_copy_ptr_flags` family are convenience
   wrappers that allocate and populate a block in one call.
+
+## The Virtual Memory Manager (`_MemoryDispatch`)
+
+`_MemoryDispatch` (0xA05C) carries the Virtual Memory Manager's calls of
+Inside Macintosh: Memory, chapter 3: the selector in D0, the address (or
+table) in A0, the count in A1, the result in D0. Executor answers as a Mac
+without virtual memory (`src/mman/memorydispatch.cpp`, a raw handler
+declared in multiversal's `MemoryMgr.yaml`):
+
+- HoldMemory (0), UnholdMemory (1), LockMemory (2), UnlockMemory (3) and
+  LockMemoryContiguous (4) succeed and change nothing: memory is always
+  resident and never moves underneath a program.
+- GetPhysical (5, through `_MemoryDispatchA0Result`, 0xA15C, which keeps
+  A0 as a second result) gives the logical range back as its single
+  physical block and returns 1 in A0; the table's logical block then
+  points past the range with a count of 0, so a caller's translation
+  loop ends. With room for 0 blocks it returns the number needed (1) and
+  leaves the table alone. Ranges outside RAM are not refused.
+- Any other selector warns and answers `paramErr`.
+
+Prince of Persia 2 locks its buffers with LockMemory at startup.
+
+Tests: `tests/memory_dispatch.cpp`.
