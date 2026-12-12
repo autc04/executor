@@ -113,6 +113,25 @@ static struct
     TMTask task;
     Boolean busy;
 } call_back_info;
+static bool task_inserted = false;
+
+SndChannelPtr Executor::pretend_double_buffer_channel()
+{
+    return call_back_info.headp ? call_back_info.chanp : nullptr;
+}
+
+void Executor::pretend_double_buffer_stop(SndChannelPtr chanp)
+{
+    if(!call_back_info.headp || call_back_info.chanp != chanp)
+        return;
+    if(task_inserted)
+    {
+        RmvTime((QElemPtr)&call_back_info.task);
+        task_inserted = false;
+    }
+    call_back_info.headp = nullptr;
+    call_back_info.busy = false;
+}
 
 /*
  * clear_pending_sounds may be called before we ever initialize sound, so
@@ -158,7 +177,6 @@ start_playing(SndChannelPtr chanp, SndDoubleBufferHeaderPtr paramp,
               int which_buf)
 {
     SndDoubleBackUPP pp;
-    static bool task_inserted = false;
 
     pp = paramp->dbhDoubleBack;
     if(pp)
@@ -192,6 +210,8 @@ start_playing(SndChannelPtr chanp, SndDoubleBufferHeaderPtr paramp,
         {
             RmvTime((QElemPtr)&call_back_info.task);
             task_inserted = false;
+            call_back_info.headp = nullptr;
+            call_back_info.busy = false;
         }
     }
     return noErr;
