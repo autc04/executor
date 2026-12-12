@@ -74,6 +74,21 @@ struct ModifierStub
 
 extern syn68k_addr_t sound_callback(syn68k_addr_t, void *);
 
+/* Pretend mode times one double buffer with a Time Manager task: the
+   channel it is timing (nullptr if none), and stopping it, as disposing of
+   that channel does. */
+extern SndChannelPtr pretend_double_buffer_channel();
+extern void pretend_double_buffer_stop(SndChannelPtr chanp);
+
+/* A double buffer's sample rate.  A rate of 0 plays at 22254.54 Hz, the
+   usual output rate: EV Override passes 0 to mean the output's rate when
+   the Sound Manager is older than 3.1. */
+inline uint32_t double_buffer_rate(const SndDoubleBufferHeader *dbhp)
+{
+    uint32_t rate = dbhp->dbhSampleRate;
+    return rate ? rate : 0x56EE8BA3;
+}
+
 extern bool sound_disabled_p;
 
 extern int ROMlib_get_snd_cmds(Handle sndh, SndCommand **cmdsp);
