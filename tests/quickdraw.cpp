@@ -287,6 +287,52 @@ TEST(QuickDraw, CopyBit8)
     EXPECT_EQ(0, world2.data(1,1));
 }
 
+/* CopyBits between two 8-bit pixmaps while a plain (black and white)
+   GrafPort is the current port, as Armor Alley builds its color sprites.
+   The port's colors are black on white, which in the 8-bit color table are
+   pixels 255 and 0: the copy must not colorize. */
+TEST(QuickDraw, CopyBit8FromPlainPort)
+{
+    if(!hasDeepGWorlds())
+        return;
+    OffscreenWorld world1(8);
+
+    world1.data(0,0) = 1;
+    world1.data(0,1) = 0x42;
+    world1.data(1,0) = 0xF0;
+    world1.data(1,1) = 0xFF;
+    OffscreenWorld world2(8);
+    world2.data(0,0) = 0x10;
+    world2.data(0,1) = 0x10;
+    world2.data(1,0) = 0x10;
+    world2.data(1,1) = 0x10;
+    OffscreenPort plain;
+
+    CopyBits(
+        &GrafPtr(world1.world)->portBits,
+        &GrafPtr(world2.world)->portBits,
+        &world1.r, &world2.r, srcCopy, nullptr);
+
+    EXPECT_EQ(1, world2.data(0,0));
+    EXPECT_EQ(0x42, world2.data(0,1));
+    EXPECT_EQ(0xF0, world2.data(1,0));
+    EXPECT_EQ(0xFF, world2.data(1,1));
+
+    world2.data(0,0) = 0x10;
+    world2.data(0,1) = 0x10;
+    world2.data(1,0) = 0x10;
+    world2.data(1,1) = 0x10;
+    CopyBits(
+        &GrafPtr(world1.world)->portBits,
+        &GrafPtr(world2.world)->portBits,
+        &world1.r, &world2.r, srcOr, nullptr);
+
+    EXPECT_EQ(0x11, world2.data(0,0));
+    EXPECT_EQ(0x52, world2.data(0,1));
+    EXPECT_EQ(0xF0, world2.data(1,0));
+    EXPECT_EQ(0xFF, world2.data(1,1));
+}
+
 TEST(QuickDraw, CopyBit32)
 {
     if(!hasDeepGWorlds())
@@ -711,3 +757,4 @@ TEST(QuickDraw, PaintRoundRect_TooSmall)
     
     EXPECT_EQ(0, count);
 }
+

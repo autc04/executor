@@ -654,8 +654,8 @@ extern int16_t xStdTxMeas(int16_t n, uint8_t *p, GUEST<Point> *nump, GUEST<Point
 extern void ROMlib_fg_bk(uint32_t *fg_pixel_out, uint32_t *bk_pixel_out,
                          RGBColor *fg_rgb_out, RGBColor *bk_rgb_out,
                          const rgb_spec_t *rgb_spec,
-                         bool active_screen_addr_p,
-                         bool src_blt_p);
+                         bool device_colors_p,
+                         bool indirect_p);
 
 extern void canonical_from_bogo_color(uint32_t index,
                                       const rgb_spec_t *rgb_spec,
