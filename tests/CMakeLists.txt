@@ -38,6 +38,8 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        # The cursor task the tick interrupt runs (JCrsrTask).
+        cursor_task.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp
