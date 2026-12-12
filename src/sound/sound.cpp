@@ -645,7 +645,7 @@ do_current_db(SndChannelPtr chanp, HungerInfo info)
 		     dbhp->dbhSampleRate / (double) (1 << 16));
 #endif
     if(resample(sp, info.buf, dbp->dbNumFrames,
-                info.bufsize, dbhp->dbhSampleRate,
+                info.bufsize, double_buffer_rate(dbhp),
                 info.rate << 16,
                 &SND_CHAN_CURRENT_START(chanp),
                 &SND_CHAN_PREV_SAMP(chanp),

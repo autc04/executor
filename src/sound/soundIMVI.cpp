@@ -185,7 +185,7 @@ start_playing(SndChannelPtr chanp, SndDoubleBufferHeaderPtr paramp,
             }
             duration_in_mills = (((long long)1000 * (1 << 16)
                                   * dbp->dbNumFrames)
-                                 / paramp->dbhSampleRate);
+                                 / double_buffer_rate(paramp));
             PrimeTime((QElemPtr)&call_back_info.task, duration_in_mills);
         }
         else
