@@ -546,7 +546,7 @@ ROMlib_real_copy_bits_helper(PixMap *src, PixMap *dst,
     }
 
     ROMlib_fg_bk(&fg_color, &bk_color, nullptr, nullptr, dst_rgb_spec,
-                 active_screen_addr_p(dst), dst_depth <= 8);
+                 active_screen_addr_p(dst) || dst_depth > 1, dst_depth <= 8);
 
     if(dst_depth == 1)
     {   // FIXME: HACK - do not colorize when dst is 1-bit
