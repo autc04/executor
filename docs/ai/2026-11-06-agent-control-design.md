@@ -125,7 +125,16 @@ New `src/control/`: `controlserver.{h,cpp}` (acceptor, coroutines, dispatch),
 `keymap.{h,cpp}` (character → keycode).
 
 - **One `asio::io_context` on its own thread.** The acceptor and every connection
-  are coroutines (`co_spawn(ioc, serve(sock), detached)`).
+  are coroutines (`co_spawn(ioc, serve(sock), detached)`). The io thread never
+  touches the guest: even resolving a key name to a keycode reads the guest's
+  KCHR through the Resource Manager, so `key` and `type` map their characters
+  in `onEmulator`, and `keymap.cpp` refuses lookups off the emulator thread
+  (`onEmulatorThread()`). Mapping on the io thread once loaded the KCHR there
+  while the program ran, running Out of This World's patched `_ResourceStub`
+  on two threads at once and crashing it (2026-12-12; test:
+  `tests/control_keys.cpp`). Startup also loads the KCHR before the program
+  runs, so later lookups find it in memory instead of calling the program's
+  Resource Manager patches at interrupt safe points.
   `asio::local::stream_protocol` for `unix:`, `asio::ip::tcp::acceptor` for `tcp:`
   (`BOOST_ASIO_HAS_LOCAL_SOCKETS` covers Windows 10+ in current Boost; `tcp:` is
   the fallback).
