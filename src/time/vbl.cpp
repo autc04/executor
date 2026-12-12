@@ -52,11 +52,67 @@ VBLTask vblshim = { nullptr, vType, guest_cast<ProcPtr>(0xAEDCBA98), 0, 0 };
 
 static TMTask vbltm;
 
+/* A Mac's vertical retrace interrupt calls the cursor task through the
+   JCrsrTask vector each tick.  Executor tracks the cursor itself, so its
+   own task is a bare RTS and is skipped; a program may install another, as
+   A-10 Attack! does to move the pointer (it waits until its task has run). */
+static void run_cursor_task()
+{
+    GUEST<uint16_t> *task = (GUEST<uint16_t> *)(ProcPtr)LM(JCrsrTask);
+    if(!task || *task == 0x4E75)
+        return;
+    execute68K(guest_cast<LONGINT>(LM(JCrsrTask)));
+}
+
 #define VBUSY (1 << 6)
+
+void Executor::ROMlib_tick_tasks(ULONGINT ticks_elapsed)
+{
+    VBLTaskPtr vp, next;
+
+    run_cursor_task();
+
+    for(vp = (VBLTaskPtr)LM(VBLQueue).qHead; vp; vp = next)
+    {
+        INTEGER old_vbl_count, new_vbl_count;
+
+        next = (VBLTaskPtr)vp->qLink;
+
+        /* Blow off the Prince of Persia shim. */
+        if(vp == &vblshim)
+            /*-->*/ continue;
+
+        /* Account for possible missed ticks by possibly subtracting
+       * off more than one tick from the VBL count. */
+        old_vbl_count = vp->vblCount;
+        new_vbl_count = old_vbl_count - ticks_elapsed;
+        if(old_vbl_count > 0 && new_vbl_count < 0)
+            new_vbl_count = 0; /* Only compensate for zero crossings. */
+
+        vp->vblCount = new_vbl_count;
+        if(new_vbl_count == 0)
+        {
+            LM(VBLQueue).qFlags |= VBUSY;
+            ROMlib_hook(vbl_number);
+
+            /* No need to save/restore syn68k regs here; the tick
+	   * interrupt does that around this.
+	   */
+
+            EM_A0 = US_TO_SYN68K_CHECK0(vp);
+            EM_A1 = guest_cast<LONGINT>(vp->vblAddr);
+
+            execute68K((syn68k_addr_t)EM_A1);
+
+            LM(VBLQueue).qFlags &= ~VBUSY;
+            if(vp->vblCount == 0)
+                Dequeue((QElemPtr)vp, &LM(VBLQueue));
+        }
+    }
+}
 
 static void C_ROMlib_vcatch()
 {
-    VBLTaskPtr vp, next;
     ULONGINT old_ticks, new_ticks, ticks_elapsed;
     LONGINT msecs_to_next_tick;
     CCRElement saved_ccnz, saved_ccn, saved_ccc, saved_ccv, saved_ccx;
@@ -89,43 +145,7 @@ static void C_ROMlib_vcatch()
 
     PrimeTime((QElemPtr)&vbltm, msecs_to_next_tick);
 
-    for(vp = (VBLTaskPtr)LM(VBLQueue).qHead; vp; vp = next)
-    {
-        INTEGER old_vbl_count, new_vbl_count;
-
-        next = (VBLTaskPtr)vp->qLink;
-
-        /* Blow off the Prince of Persia shim. */
-        if(vp == &vblshim)
-            /*-->*/ continue;
-
-        /* Account for possible missed ticks by possibly subtracting
-       * off more than one tick from the VBL count. */
-        old_vbl_count = vp->vblCount;
-        new_vbl_count = old_vbl_count - ticks_elapsed;
-        if(old_vbl_count > 0 && new_vbl_count < 0)
-            new_vbl_count = 0; /* Only compensate for zero crossings. */
-
-        vp->vblCount = new_vbl_count;
-        if(new_vbl_count == 0)
-        {
-            LM(VBLQueue).qFlags |= VBUSY;
-            ROMlib_hook(vbl_number);
-
-            /* No need to save/restore syn68k regs here; we do that
-	   * outside the loop.
-	   */
-
-            EM_A0 = US_TO_SYN68K_CHECK0(vp);
-            EM_A1 = guest_cast<LONGINT>(vp->vblAddr);
-
-            execute68K((syn68k_addr_t)EM_A1);
-
-            LM(VBLQueue).qFlags &= ~VBUSY;
-            if(vp->vblCount == 0)
-                Dequeue((QElemPtr)vp, &LM(VBLQueue));
-        }
-    }
+    ROMlib_tick_tasks(ticks_elapsed);
 
     memcpy(&cpu_state.regs, saved_regs, sizeof saved_regs);
     cpu_state.ccnz = saved_ccnz;
