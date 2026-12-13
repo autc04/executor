@@ -282,7 +282,7 @@ static void launchchain(ConstStringPtr fName, INTEGER vRefNum, Boolean resetmemo
     ROMlib_directdiskaccess = false;
     ROMlib_clear_gestalt_list();
     ParseConfigFile("ExecutorDefault", 0);
-    ParseConfigFile(appNameUTF8, err == noErr ? finfo.fdCreator.raw() : 0);
+    ParseConfigFile(appNameUTF8, err == noErr ? OSType(finfo.fdCreator) : 0);
     ROMlib_clockonoff(!ROMlib_noclock);
     code0 = Get1Resource("CODE"_4, 0);
     cfrg0 = Get1Resource("cfrg"_4, 0);

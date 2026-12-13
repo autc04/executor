@@ -12,21 +12,47 @@
 
 static std::string ROMlib_configfilename;
 
+std::vector<std::string> Executor::configFileNames(const std::string &appname, OSType creator)
+{
+    std::vector<std::string> names{ appname + CONFIGEXTENSION };
+    if(creator == 0)
+        return names;
+
+    auto hex = [](uint32_t code) {
+        char buf[9];
+        snprintf(buf, sizeof buf, "%08x", code);
+        return std::string(buf) + CONFIGEXTENSION;
+    };
+    /* The creator as hex, most significant byte first: 'PUCK' is
+       5055434b.ecf. */
+    names.push_back(hex(creator));
+    /* Little-endian builds used to name the file with the creator's bytes
+       swapped (4b435550.ecf); such files are still read. */
+    uint32_t swapped = (creator >> 24) | ((creator >> 8) & 0xff00)
+        | ((creator << 8) & 0xff0000) | (creator << 24);
+    if(swapped != creator)
+        names.push_back(hex(swapped));
+    return names;
+}
+
 void Executor::ParseConfigFile(std::string appname, OSType type)
 {
     ROMlib_WindowName.clear();
     ROMlib_Comments.clear();
     ROMlib_desired_bpp = 0;
 
-    ROMlib_configfilename = ROMlib_ConfigurationFolder + "/" + appname + CONFIGEXTENSION;
-    configfile = fopen(ROMlib_configfilename.c_str(), "r");
-    if(!configfile && type != 0)
+    auto names = configFileNames(appname, type);
+    configfile = nullptr;
+    for(const std::string &name : names)
     {
-        char buf[16];
-        sprintf(buf, "%08x", type);
-        ROMlib_configfilename = ROMlib_ConfigurationFolder + "/" + buf + CONFIGEXTENSION;
+        ROMlib_configfilename = ROMlib_ConfigurationFolder + "/" + name;
         configfile = fopen(ROMlib_configfilename.c_str(), "r");
+        if(configfile)
+            break;
     }
+    /* A configuration saved later goes under the creator code, if any. */
+    if(!configfile)
+        ROMlib_configfilename = ROMlib_ConfigurationFolder + "/" + names[names.size() > 1 ? 1 : 0];
     if(configfile)
     {
         yyparse();
