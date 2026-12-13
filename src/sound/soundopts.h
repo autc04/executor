@@ -74,6 +74,15 @@ struct ModifierStub
 
 extern syn68k_addr_t sound_callback(syn68k_addr_t, void *);
 
+/* A double buffer's sample rate.  A rate of 0 plays at 22254.54 Hz, the
+   usual output rate: EV Override passes 0 to mean the output's rate when
+   the Sound Manager is older than 3.1. */
+inline uint32_t double_buffer_rate(const SndDoubleBufferHeader *dbhp)
+{
+    uint32_t rate = dbhp->dbhSampleRate;
+    return rate ? rate : 0x56EE8BA3;
+}
+
 extern bool sound_disabled_p;
 
 extern int ROMlib_get_snd_cmds(Handle sndh, SndCommand **cmdsp);

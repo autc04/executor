@@ -38,6 +38,8 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        # SndPlayDoubleBuffer through the mixer and in pretend mode.
+        sound_doublebuffer.cpp
         # The control server maps keys on the emulator thread.
         control_keys.cpp
         # The TickCount spin recognizer, with an injected clock.
