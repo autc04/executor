@@ -405,6 +405,21 @@ OSErr Executor::C_SndNewChannel(GUEST<SndChannelPtr> *chanpp, INTEGER synth,
             retval = notEnoughHardware;
             break;
         case soundpretend:
+            /* Nothing plays, but a program asking for a channel gets one to
+               play on and dispose of. */
+            if(*chanpp == nullptr)
+            {
+                *chanpp = (SndChannelPtr)NewPtrClear(sizeof(SndChannel));
+                chanp = *chanpp;
+                chanp->flags = CHAN_ALLOC_FLAG;
+            }
+            else
+            {
+                chanp = *chanpp;
+                chanp->flags = 0;
+            }
+            chanp->callBack = userroutinep;
+            chanp->qLength = stdQLength;
             retval = noErr;
             break;
 
@@ -977,6 +992,11 @@ OSErr Executor::C_SndDisposeChannel(SndChannelPtr chanp, Boolean quitnow)
             retval = notEnoughHardware;
             break;
         case soundpretend:
+            /* Stop timing its double buffer before the program frees the
+               buffers. */
+            pretend_double_buffer_stop(chanp);
+            if(chanp->flags & CHAN_ALLOC_FLAG)
+                DisposePtr((Ptr)chanp);
             retval = noErr;
             break;
 

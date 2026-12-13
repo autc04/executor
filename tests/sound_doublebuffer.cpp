@@ -167,3 +167,33 @@ TEST_F(DoubleBuffer, rateZeroInPretendMode)
     header->dbhBufferPtr[0]->dbFlags = dbLastBuffer;
     EXPECT_EQ(noErr, SndPlayDoubleBuffer(chan, header));
 }
+
+/* Pretend mode gives a program a channel when it asks for one (passing
+ * nil), as the Sound Manager does: Hellcats then plays on it and disposes
+ * of it. */
+TEST_F(DoubleBuffer, pretendModeMakesAChannel)
+{
+    ROMlib_PretendSound = soundpretend;
+    GUEST<SndChannelPtr> chan = nullptr;
+
+    ASSERT_EQ(noErr, SndNewChannel(&chan, sampledSynth, 0, nullptr));
+    EXPECT_NE(nullptr, (SndChannelPtr)chan);
+    EXPECT_EQ(noErr, SndDisposeChannel(chan, true));
+}
+
+/* Disposing of a channel stops pretend mode's timing of its double buffer,
+ * before the program frees the buffers (Hellcats does, and the timer then
+ * read freed memory and crashed Executor). */
+TEST_F(DoubleBuffer, pretendModeStopsWhenItsChannelIsDisposed)
+{
+    ROMlib_PretendSound = soundpretend;
+    header->dbhSampleRate = 0x56EE8BA3;
+    GUEST<SndChannelPtr> chan = nullptr;
+    ASSERT_EQ(noErr, SndNewChannel(&chan, sampledSynth, 0, nullptr));
+
+    ASSERT_EQ(noErr, SndPlayDoubleBuffer(chan, header));
+    EXPECT_EQ((SndChannelPtr)chan, pretend_double_buffer_channel());
+
+    EXPECT_EQ(noErr, SndDisposeChannel(chan, true));
+    EXPECT_EQ(nullptr, pretend_double_buffer_channel());
+}
