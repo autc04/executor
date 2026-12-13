@@ -176,10 +176,16 @@ void Executor::canonical_from_bogo_color(uint32_t index,
     }
 }
 
+/* The current port's foreground and background colors as pixels and RGB
+   colors.  `device_colors_p' says the destination's pixels are colors of the
+   current graphics device: the screen, or any pixmap deeper than 1 bit.  A
+   plain GrafPort's colors then become their RGB colors' pixels; otherwise
+   the destination is a 1-bit bitmap, whose pixels are just black (1) and
+   white (0). */
 void Executor::ROMlib_fg_bk(uint32_t *fg_pixel_out, uint32_t *bk_pixel_out,
                             RGBColor *fg_rgb_out, RGBColor *bk_rgb_out,
                             const rgb_spec_t *rgb_spec,
-                            bool active_screen_addr_p,
+                            bool device_colors_p,
                             bool indirect_p)
 {
     GrafPtr current_port;
@@ -206,7 +212,7 @@ void Executor::ROMlib_fg_bk(uint32_t *fg_pixel_out, uint32_t *bk_pixel_out,
     }
     else
     {
-        if(active_screen_addr_p)
+        if(device_colors_p)
         {
             uint32_t fg_color, bk_color;
 
