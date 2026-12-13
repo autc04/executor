@@ -89,6 +89,10 @@ static void C_ROMlib_vcatch()
 
     PrimeTime((QElemPtr)&vbltm, msecs_to_next_tick);
 
+    /* The vertical retrace interrupt calls the cursor task each tick. */
+    if(LM(JCrsrTask))
+        LM(JCrsrTask)();
+
     for(vp = (VBLTaskPtr)LM(VBLQueue).qHead; vp; vp = next)
     {
         INTEGER old_vbl_count, new_vbl_count;
