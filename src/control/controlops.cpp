@@ -876,7 +876,14 @@ asio::awaitable<Reply> Executor::control::runVerb(std::string_view requestLine)
             co_return reply;
         }
 
-        auto stroke = resolveKey(name, parseModifiers(req));
+        /* Characters map to keys through the guest's keyboard layout, which
+         * only the emulator thread may read. */
+        uint16_t extraModifiers = parseModifiers(req);
+        std::optional<Stroke> stroke;
+        co_await onEmulator([&] {
+            stroke = resolveKey(name, extraModifiers);
+            return EmulatorResult{};
+        });
         if(!stroke)
         {
             reply.json = errorObject("unsupported", "unknown key: " + name);
@@ -938,13 +945,22 @@ asio::awaitable<Reply> Executor::control::runVerb(std::string_view requestLine)
         Delivery delivery;
         std::vector<SequenceJob::Step> steps;
 
+        /* Characters map to keys through the guest's keyboard layout, which
+         * only the emulator thread may read. */
+        std::vector<std::optional<KeyStroke>> strokes;
+        co_await onEmulator([&] {
+            for(char c : text)
+                strokes.push_back(
+                    (c == '\n' || c == '\r') ? std::optional<KeyStroke>(KeyStroke{ MKV_RETURN, 0 })
+                  : (c == '\t')             ? std::optional<KeyStroke>(KeyStroke{ MKV_TAB, 0 })
+                                            : lookupChar(c));
+            return EmulatorResult{};
+        });
+
         for(size_t i = 0; i < text.size(); i++)
         {
             char c = text[i];
-            std::optional<KeyStroke> stroke =
-                (c == '\n' || c == '\r') ? std::optional<KeyStroke>(KeyStroke{ MKV_RETURN, 0 })
-              : (c == '\t')             ? std::optional<KeyStroke>(KeyStroke{ MKV_TAB, 0 })
-                                        : lookupChar(c);
+            const std::optional<KeyStroke> &stroke = strokes[i];
 
             if(!stroke)
             {
