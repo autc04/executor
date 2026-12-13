@@ -46,7 +46,14 @@
 #include <termios.h>
 #endif
 
-#if defined(__linux__) || defined(__APPLE__)
+/* Hosts whose serial ports are POSIX tty devices.  The browser build has
+ * no ports to open, but Emscripten's libc offers the same interfaces, so the
+ * same code compiles there and every open fails at run time. */
+#if defined(__linux__) || defined(__APPLE__) || defined(__EMSCRIPTEN__)
+#define SERIAL_POSIX_TTY
+#endif
+
+#if defined(SERIAL_POSIX_TTY)
 #include <sys/ioctl.h>
 #endif
 
@@ -61,7 +68,7 @@ using namespace Executor;
  * list is narrow only because the sgtty fallback has never been retested,
  * not because anything here is Linux-specific.  See the __APPLE__ block
  * at the top of the file. */
-#if defined(__alpha) || defined(__linux__)
+#if defined(__alpha) || defined(__linux__) || defined(__EMSCRIPTEN__)
 #define USE_TERMIOS
 #endif
 
@@ -257,7 +264,7 @@ static DCtlPtr otherdctl(ParmBlkPtr pbp)
     return h ? *h : 0;
 }
 
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
 
 /*
  * NOTE:  Currently we're using cufa and cufb; we really should
@@ -282,7 +289,7 @@ static const char *specialname(ParmBlkPtr pbp)
     }
     return retval;
 }
-#endif /* defined (__linux__) || defined (__APPLE__) */
+#endif /* defined (SERIAL_POSIX_TTY) */
 
 typedef void (*compfuncp)(void);
 
@@ -379,7 +386,7 @@ static OSErr C_ROMlib_serialopen(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
     OSErr err;
     DCtlPtr otherp;
     hiddenh h;
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
     const char *devname;
 #endif
 
@@ -396,7 +403,7 @@ static OSErr C_ROMlib_serialopen(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
         }
         else
         {
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
             err = permErr;
             if((devname = specialname(pbp)))
             {
@@ -405,7 +412,7 @@ static OSErr C_ROMlib_serialopen(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
 #endif
             if(err == noErr)
             {
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                 (*h)->fd = open(devname, O_RDWR, 0);
                 if((*h)->fd < 0)
                     err = ROMlib_maperrno();
@@ -423,7 +430,7 @@ static OSErr C_ROMlib_serialopen(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
                     dcp->dCtlFlags |= OPENBIT;
                     SerReset(pbp->cntrlParam.ioCRefNum,
                              (pbp->cntrlParam.ioCRefNum == AINREFNUM || pbp->cntrlParam.ioCRefNum == AOUTREFNUM) ? LM(SPPortA) : LM(SPPortB));
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                 }
 #endif
             }
@@ -463,7 +470,7 @@ static OSErr C_ROMlib_serialprime(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
                 {
 /* this may have to be changed since we aren't looking for
 		   parity and framing errors */
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                     pbp->ioParam.ioActCount = read((*h)->fd, buf, req_count);
 #elif defined(_WIN32)
                     pbp->ioParam.ioActCount = serial_bios_read((*h)->fd, buf,
@@ -488,7 +495,7 @@ static OSErr C_ROMlib_serialprime(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
                                        (LONGINT)req_count,
                                        (LONGINT)(unsigned char)buf[0]);
 #endif
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                     pbp->ioParam.ioActCount = write((*h)->fd,
                                                        buf, req_count);
 #elif defined(_WIN32)
@@ -971,7 +978,7 @@ static OSErr C_ROMlib_serialctl(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
             case kSERDSendXOn:
                 err = controlErr; /* not supported */
                 break;
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
             case kSERDSendXOnOut:
             {
                 char c = XONC;
@@ -982,7 +989,7 @@ static OSErr C_ROMlib_serialctl(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
             case kSERDSendXOff:
                 err = controlErr; /* not supported */
                 break;
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
             case kSERDSendXOffOut:
             {
                 char c = XOFFC;
@@ -1025,7 +1032,7 @@ static OSErr C_ROMlib_serialstatus(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
         switch(pbp->cntrlParam.csCode)
         {
             case kSERDInputCount:
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                 if(ioctl((*h)->fd, FIONREAD, &n) < 0)
 #else
                 if(serial_bios_fionread((*h)->fd, &n) < 0)
@@ -1041,7 +1048,7 @@ static OSErr C_ROMlib_serialstatus(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
                 }
                 break;
             case kSERDStatus:
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
                 if(ioctl((*h)->fd, FIONREAD, &n) < 0)
 #else
                 if(serial_bios_fionread((*h)->fd, &n) < 0)
@@ -1071,7 +1078,7 @@ static OSErr C_ROMlib_serialstatus(ParmBlkPtr pbp, DCtlPtr dcp) /* INTERNAL */
 
 static void restorecloseanddispose(hiddenh h)
 {
-#if defined(__linux__) || defined(__APPLE__)
+#if defined(SERIAL_POSIX_TTY)
 #if defined(USE_TERMIOS)
     tcsetattr((*h)->fd, TCSADRAIN, &(*h)->state);
 #else

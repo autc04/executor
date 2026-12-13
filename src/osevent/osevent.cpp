@@ -150,6 +150,61 @@ void Executor::ROMlib_eventinit() /* INTERNAL */
 
 static void dropevent(EvQEl *);
 
+/* The Process Manager's first event to a program that takes high-level
+ * events: Open Documents for the files it was launched with, else Open
+ * Application. AESend wants a reply descriptor even when no reply is
+ * expected; without one it refuses the event (paramErr), and the program
+ * waits for an event that never comes. */
+void Executor::ROMlib_send_launch_apple_event()
+{
+    ProcessSerialNumber psn;
+    AppleEvent aevt, reply;
+    AEAddressDesc target;
+    GUEST<int16_t> count_s, dummy;
+
+    GetCurrentProcess(&psn);
+    if(AECreateDesc(typeProcessSerialNumber, (Ptr)&psn, sizeof psn, &target)
+       != noErr)
+        return;
+
+    CountAppFiles(&dummy, &count_s);
+    int16_t count = count_s;
+    OSErr err = AECreateAppleEvent(kCoreEventClass,
+                                   count ? kAEOpenDocuments : kAEOpenApplication,
+                                   &target, kAutoGenerateReturnID,
+                                   kAnyTransactionID, &aevt);
+    AEDisposeDesc(&target);
+    if(err != noErr)
+        return;
+
+    if(count)
+    {
+        AEDescList list;
+
+        if(AECreateList(nullptr, 0, false, &list) == noErr)
+        {
+            for(int i = 1; i <= count; i++)
+            {
+                FSSpec spec;
+                AppFile file;
+
+                GetAppFiles(i, &file);
+                FSMakeFSSpec(file.vRefNum, 0, file.fName, &spec);
+                AEPutPtr(&list, i, typeFSS, (Ptr)&spec, sizeof spec);
+            }
+            AEPutParamDesc(&aevt, keyDirectObject, &list);
+            AEDisposeDesc(&list);
+        }
+    }
+
+    err = AESend(&aevt, &reply, kAENoReply, kAENormalPriority,
+                 kAEDefaultTimeout, nullptr, nullptr);
+    if(err != noErr)
+        warning_unexpected("launch Apple Event not sent: %d", err);
+    AEDisposeDesc(&reply);
+    AEDisposeDesc(&aevt);
+}
+
 static Boolean OSEventCommon(INTEGER evmask, EventRecord *eventp,
                              Boolean dropit);
 
@@ -321,69 +376,8 @@ static Boolean OSEventCommon(INTEGER evmask, EventRecord *eventp,
     if(send_application_open_aevt_p
        && application_accepts_open_app_aevt_p)
     {
-        ProcessSerialNumber psn;
-        OSErr err;
-
-        GetCurrentProcess(&psn);
-
-        {
-            AppleEvent *aevt = (AppleEvent *)alloca(sizeof *aevt);
-            AEAddressDesc *target = (AEAddressDesc *)alloca(sizeof *target);
-
-            AEDescList *list = (AEDescList *)alloca(sizeof *list);
-            int16_t count;
-            GUEST<int16_t> count_s, dummy;
-
-            err = AECreateDesc(typeProcessSerialNumber,
-                               (Ptr)&psn, sizeof psn, target);
-
-            CountAppFiles(&dummy, &count_s);
-            count = count_s;
-
-            if(count)
-            {
-                int i;
-
-                err = AECreateAppleEvent(kCoreEventClass, kAEOpenDocuments,
-                                         target,
-                                         /* dummy */ -1, /* dummy */ -1,
-                                         aevt);
-                err = AECreateList(nullptr, 0, false, list);
-
-                for(i = 1; i <= count; i++)
-                {
-                    FSSpec spec;
-                    AppFile file;
-
-                    GetAppFiles(i, &file);
-
-                    FSMakeFSSpec(file.vRefNum, 0, file.fName, &spec);
-
-                    AEPutPtr(list, i, typeFSS, (Ptr)&spec, sizeof spec);
-                }
-
-                AEPutParamDesc(aevt, keyDirectObject, list);
-
-                AESend(aevt,
-                       /* dummy */ nullptr,
-                       kAENoReply,
-                       /* dummy */ -1, /* dummy */ -1,
-                       nullptr, nullptr);
-            }
-            else
-            {
-                err = AECreateAppleEvent(kCoreEventClass, kAEOpenApplication,
-                                         target,
-                                         /* dummy */ -1, /* dummy */ -1,
-                                         aevt);
-
-                AESend(aevt, /* dummy */ nullptr,
-                       kAENoReply, /* dummy */ -1,
-                       /* dummy */ -1, nullptr, nullptr);
-            }
-
-            send_application_open_aevt_p = false;
-        }
+        ROMlib_send_launch_apple_event();
+        send_application_open_aevt_p = false;
     }
 
     eventp->message = 0;

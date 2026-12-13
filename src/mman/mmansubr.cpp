@@ -632,6 +632,13 @@ void Executor::ROMlib_freeblock(block_header_t *block)
     ZONE_ZCB_FREE(current_zone) = ZONE_ZCB_FREE(current_zone)
                                        + PSIZE(block);
 
+    /* Code translated from this block is dead once the block is free.  Its
+       next owner may write new code here with ordinary stores, which syn68k
+       cannot see, so drop the translations now.  (A 68000 has no
+       instruction cache, so programs never flushed one.) */
+    ROMlib_destroy_blocks(ptr_to_longint(BLOCK_DATA(block)),
+                          PSIZE(block) - HDRSIZE, false);
+
     mm_set_block_fields_offset(block, FREE_BLOCK_STATE, FREE, 0, PSIZE(block),
                                0);
 

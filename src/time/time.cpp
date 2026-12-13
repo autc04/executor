@@ -34,12 +34,18 @@ static unsigned long next_interrupt_msecs;
 
 static int timewarpNumerator = 1, timewarpDenominator = 1;
 
+unsigned long long
+Executor::usecs_elapsed()
+{
+    static auto startTime = std::chrono::steady_clock::now();
+    return std::chrono::duration_cast<std::chrono::microseconds>(
+        (std::chrono::steady_clock::now() - startTime) * timewarpNumerator / timewarpDenominator).count();
+}
+
 unsigned long
 Executor::msecs_elapsed()
 {
-    static auto startTime = std::chrono::steady_clock::now();
-    return std::chrono::duration_cast<std::chrono::milliseconds>(
-        (std::chrono::steady_clock::now() - startTime) * timewarpNumerator / timewarpDenominator).count();
+    return usecs_elapsed() / 1000;
 }
 
 void Executor::ROMlib_SetTimewarp(int speedup, int slowdown)
