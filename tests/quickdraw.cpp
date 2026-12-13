@@ -758,3 +758,33 @@ TEST(QuickDraw, PaintRoundRect_TooSmall)
     EXPECT_EQ(0, count);
 }
 
+#ifdef EXECUTOR
+/* A nil pixel pattern, as Crystal Quest passes to FillCRect after its color
+   setup fails.  A real Mac reads whatever low memory holds and carries on;
+   Executor must not crash, and draws nothing. */
+TEST(QuickDraw, FillCRectNilPattern1)
+{
+    OffscreenPort port(32, 2);
+
+    EraseRect(&port.r);
+    FillCRect(&port.r, nullptr);
+    FillCOval(&port.r, nullptr);
+
+    EXPECT_EQ(0, port.data(0,0));
+    EXPECT_EQ(0, port.data(1,3));
+}
+
+TEST(QuickDraw, FillCRectNilPattern8)
+{
+    if(!hasDeepGWorlds())
+        return;
+    OffscreenWorld world(8);
+
+    EraseRect(&world.r);
+    FillCRect(&world.r, nullptr);
+    FillCRoundRect(&world.r, 2, 2, nullptr);
+
+    EXPECT_EQ(0, world.data(0,0));
+    EXPECT_EQ(0, world.data(1,1));
+}
+#endif
