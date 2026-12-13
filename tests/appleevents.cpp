@@ -7,6 +7,9 @@
 #include <MemoryMgr.h>
 #include <ProcessMgr.h>
 #include <appleevent/apple_events.h>
+#include <EventMgr.h>
+#include <SegmentLdr.h>
+#include <osevent/osevent.h>
 
 using namespace Executor;
 
@@ -340,5 +343,37 @@ TEST_F(AppleEventsTest, ManagerInfo)
 
     ASSERT_EQ(noErr, AEManagerInfo(keyAERecorderCount, &result));
     EXPECT_EQ(0, result);
+}
+
+/* A program that takes high-level events first gets Open Application, from
+ * itself, when it was launched with no documents
+ * (ROMlib_send_launch_apple_event, sent by the first event call after the
+ * program installs a handler). */
+TEST_F(AppleEventsTest, LaunchSendsOpenApplication)
+{
+    static bool launched = false;
+    if(!launched)
+    {
+        process_create(false, "APPL"_4, "TEST"_4);
+        launched = true;
+    }
+    EventRecord evt;
+    while(hle_get_event(&evt, true))
+        hle_reset();
+
+    /* Launched with no documents: the Finder information is empty. */
+    auto finderInfo = LM(AppParmHandle);
+    LM(AppParmHandle) = nullptr;
+    ROMlib_send_launch_apple_event();
+    LM(AppParmHandle) = finderInfo;
+
+    ASSERT_TRUE(hle_get_event(&evt, true)) << "no high-level event was posted";
+    EXPECT_EQ(kHighLevelEvent, (int)evt.what);
+    EXPECT_EQ(kCoreEventClass, (uint32_t)(int32_t)evt.message);
+    EXPECT_EQ(kAEOpenApplication,
+              (uint32_t)(uint16_t)(int16_t)evt.where.v << 16
+                  | (uint16_t)(int16_t)evt.where.h);
+    hle_reset();
+    EXPECT_FALSE(hle_get_event(&evt, true)) << "only one event";
 }
 #endif
