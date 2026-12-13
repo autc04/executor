@@ -489,6 +489,7 @@ source_group(MMan FILES ${mman_sources})
 
 set(time_sources
         time/time.h
+        time/tickspin.h
         time/vbl.h
         time/syncint.h
 

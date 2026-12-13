@@ -40,6 +40,15 @@ set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
         # The old Sound Driver, driven through its mixer entry point.
         sound_legacy.cpp
+        # SndPlayDoubleBuffer through the mixer and in pretend mode.
+        sound_doublebuffer.cpp
+        # The control server maps keys on the emulator thread.
+        control_keys.cpp
+        # The TickCount spin recognizer, with an injected clock.
+        tickspin.cpp
+        prefs_config_names.cpp
+        # Animated palette entries; changes the screen's depth.
+        palettemgr.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp

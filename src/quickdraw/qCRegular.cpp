@@ -13,9 +13,18 @@
 
 using namespace Executor;
 
+/* A nil pattern handle draws nothing.  A real Mac would read a pattern from
+   whatever low memory holds and carry on; reading through a nil handle here
+   would crash Executor (Crystal Quest passes one after its color setup
+   fails). */
 #define FillCxxx(CALLxxx)                                            \
     do                                                               \
     {                                                                \
+        if(!pixpat)                                                  \
+        {                                                            \
+            warning_unexpected("nil PixPatHandle");                  \
+            break;                                                   \
+        }                                                            \
         if(CGrafPort_p(qdGlobals().thePort))                                     \
         {                                                            \
             GUEST<PixPatHandle> orig_fill_pixpat_x;                  \
