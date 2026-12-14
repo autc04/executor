@@ -330,7 +330,8 @@ set_key_len(catkey *keyp)
 }
 
 #if !defined(EVENUP)
-#define EVENUP(x) ((void *)(((long)(x) + 1) & ~1))
+/* Through uintptr_t: a long is 32 bits on 64-bit Windows. */
+#define EVENUP(x) ((void *)(((uintptr_t)(x) + 1) & ~(uintptr_t)1))
 #endif /* !defined(EVENUP) */
 
 static int
