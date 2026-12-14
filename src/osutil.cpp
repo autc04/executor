@@ -822,25 +822,25 @@ PASCAL_FUNCTION_PTR(ROMlib_wakeup);
 
 /* argument n is in 1/60ths of a second */
 
+void Executor::ROMlib_sleep_ms(LONGINT ms)
+{
+    TMTask tm;
+    shouldbeawake = false;
+
+    tm.tmAddr = (ProcPtr)&ROMlib_wakeup;
+    InsTime((QElemPtr)&tm);
+    PrimeTime((QElemPtr)&tm, ms);
+    while(!shouldbeawake)
+    {
+        syncint_wait_interrupt();
+    }
+    RmvTime((QElemPtr)&tm);
+}
+
 void Executor::Delay(LONGINT n, GUEST<LONGINT> *ftp) /* IMII-384 */
 {
     if(n > 0)
-    {
-        TMTask tm;
-        shouldbeawake = false;
-
-        tm.tmAddr = (ProcPtr)&ROMlib_wakeup;
-        InsTime((QElemPtr)&tm);
-
-        //      fprintf (stderr, "p");
-        //      fflush (stderr);
-        PrimeTime((QElemPtr)&tm, n * 1000 / 60);
-        while(!shouldbeawake)
-        {
-            syncint_wait_interrupt();
-        }
-        RmvTime((QElemPtr)&tm);
-    }
+        ROMlib_sleep_ms(n * 1000 / 60);
 
     if(ftp)
         *ftp = TickCount();

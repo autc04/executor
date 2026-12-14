@@ -5,6 +5,8 @@
 /* Forward declarations in SoundMgr.h (DO NOT DELETE THIS LINE) */
 
 #include <base/common.h>
+#include <sound/legacydriver.h>
+#include <sound/soundmix.h>
 #include <MemoryMgr.h>
 #include <ResourceMgr.h>
 #include <SoundDvr.h>
@@ -195,11 +197,11 @@ static const uint8_t mix8[] = {
    but oh well.  A nullptr orig_outbuf is OK; the resampled waveform
    will simply be lost. */
 
-static bool
-resample(uint8_t *inbuf, uint8_t *orig_outbuf, unsigned int insize,
-         unsigned int outsize, uint32_t infreq, uint32_t outfreq,
-         snd_time *current_start, uint8_t *prev_samp,
-         snd_time *chan_time, snd_time until)
+bool
+Executor::sound_resample(const uint8_t *inbuf, uint8_t *orig_outbuf, unsigned int insize,
+                         unsigned int outsize, uint32_t infreq, uint32_t outfreq,
+                         snd_time *current_start, uint8_t *prev_samp,
+                         snd_time *chan_time, snd_time until)
 
 {
     snd_time step;
@@ -405,6 +407,21 @@ OSErr Executor::C_SndNewChannel(GUEST<SndChannelPtr> *chanpp, INTEGER synth,
             retval = notEnoughHardware;
             break;
         case soundpretend:
+            /* Nothing plays, but a program asking for a channel gets one to
+               play on and dispose of. */
+            if(*chanpp == nullptr)
+            {
+                *chanpp = (SndChannelPtr)NewPtrClear(sizeof(SndChannel));
+                chanp = *chanpp;
+                chanp->flags = CHAN_ALLOC_FLAG;
+            }
+            else
+            {
+                chanp = *chanpp;
+                chanp->flags = 0;
+            }
+            chanp->callBack = userroutinep;
+            chanp->qLength = stdQLength;
             retval = noErr;
             break;
 
@@ -581,7 +598,7 @@ do_current_command(SndChannelPtr chanp, HungerInfo info)
 
                 warning_sound_log("bufferCmd dur %d", (int)duration);
 
-                if(resample(sp, info.buf, hp->length,
+                if(sound_resample(sp, info.buf, hp->length,
                             info.bufsize, hp->sampleRate,
                             info.rate << 16,
                             &SND_CHAN_CURRENT_START(chanp),
@@ -644,8 +661,8 @@ do_current_db(SndChannelPtr chanp, HungerInfo info)
 		     dbp->dbNumFrames,
 		     dbhp->dbhSampleRate / (double) (1 << 16));
 #endif
-    if(resample(sp, info.buf, dbp->dbNumFrames,
-                info.bufsize, dbhp->dbhSampleRate,
+    if(sound_resample(sp, info.buf, dbp->dbNumFrames,
+                info.bufsize, double_buffer_rate(dbhp),
                 info.rate << 16,
                 &SND_CHAN_CURRENT_START(chanp),
                 &SND_CHAN_PREV_SAMP(chanp),
@@ -737,6 +754,10 @@ Executor::sound_callback(syn68k_addr_t interrupt_addr, void *unused)
             }
         }
     }
+
+    /* The old Sound Driver's free-form writes play after the channels. */
+    if(legacy_sound_mix(info))
+        did_something = true;
 
     //  fprintf (stderr, "about to call sound_hunger_finish\n");
 
@@ -977,6 +998,11 @@ OSErr Executor::C_SndDisposeChannel(SndChannelPtr chanp, Boolean quitnow)
             retval = notEnoughHardware;
             break;
         case soundpretend:
+            /* Stop timing its double buffer before the program frees the
+               buffers. */
+            pretend_double_buffer_stop(chanp);
+            if(chanp->flags & CHAN_ALLOC_FLAG)
+                DisposePtr((Ptr)chanp);
             retval = noErr;
             break;
 

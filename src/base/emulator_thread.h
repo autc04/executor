@@ -21,4 +21,8 @@ void runOnEmulatorThread(std::function<void()> f);
  * need it to notice a state change. */
 void wakeEmulatorThread();
 
+/* Whether the calling thread is the emulator thread, as known from running
+ * work posted with runOnEmulatorThread: true inside such work. */
+bool onEmulatorThread();
+
 }

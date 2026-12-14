@@ -32,6 +32,7 @@
 #include <rsys/version.h>
 #include <time/syncint.h>
 #include <time/vbl.h>
+#include <time/tickspin.h>
 #include <rsys/osutil.h>
 #include <osevent/osevent.h>
 #include <rsys/keyboard.h>
@@ -315,7 +316,7 @@ static Boolean doevent(INTEGER em, EventRecord *evt,
     /*
  * NOTE: Currently (Sept. 15, 1993), we get different charCodes for
  *	 command-shift-1 on the NeXT and under DOS.  I suspect that
- *	 the DOS behaviour (the lower case stuff) is correct, my
+ *	 the DOS behavior (the lower case stuff) is correct, my
  *	 clue is 1.15 vs 1.16 of osevent.c, but I don't want to mess
  *	 around with things just before releasing Executor/DOS 1.0.
  */
@@ -581,7 +582,19 @@ ULONGINT Executor::C_TickCount()
     unsigned long ticks;
     unsigned long new_time;
 
-    ticks = msecs_elapsed() * 3.0 / 50; /* == 60 / 1000 */
+    /* A program spinning on TickCount sleeps until the next tick instead of
+       keeping the host busy (time/tickspin.h); never at interrupt level,
+       where nothing could wake it. */
+    static TickSpinDetector spin;
+    unsigned long long usecs = usecs_elapsed();
+    ticks = (usecs / 1000) * 3.0 / 50; /* == 60 / 1000 */
+    if(spin.poll(ticks, std::chrono::microseconds(usecs))
+       && (cpu_state.sr & 0x0700) == 0)
+    {
+        unsigned long next = ((ticks + 1) * 50 + 2) / 3; /* ms of the next tick */
+        ROMlib_sleep_ms(std::max<long>(1, long(next) - long(usecs / 1000)));
+        ticks = msecs_elapsed() * 3.0 / 50;
+    }
 
     /* Update LM(Ticks) and LM(Time).  We only update LM(Ticks) if the clock is on;
    * this seems to be necessary to make Word happy.

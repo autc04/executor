@@ -44,6 +44,9 @@ short ROMlib_GetModifiers();
 
 void ROMlib_SetAutokey(uint32_t message);
 
+/* Sends the launched program Open Documents or Open Application. */
+void ROMlib_send_launch_apple_event();
+
 extern bool hle_get_event(EventRecord *evt, bool remflag);
 extern void hle_init(void);
 extern void hle_reinit(void);

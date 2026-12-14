@@ -4,6 +4,8 @@
 #include <ToolboxEvent.h>
 
 #include <osevent/osevent.h>
+#include <base/emulator_thread.h>
+#include <error/error.h>
 
 #include <map>
 
@@ -56,6 +58,14 @@ std::optional<KeyStroke> Executor::control::lookupChar(char c)
 {
     static Ptr cachedKchr = nullptr;
     static std::map<char, KeyStroke> map;
+
+    /* The layout is guest memory, found through the Resource Manager: read
+     * from another thread it races the running program. */
+    if(!onEmulatorThread())
+    {
+        warning_unexpected("control: key lookup off the emulator thread");
+        return std::nullopt;
+    }
 
     Ptr kchr = ROMlib_kchr_ptr();
     if(kchr != cachedKchr)

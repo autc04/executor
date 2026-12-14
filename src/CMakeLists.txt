@@ -382,6 +382,7 @@ set(sound_sources
     sound/soundfake.h
     
     sound/sounddriver.cpp sound/sound.cpp sound/soundIMVI.cpp sound/soundfake.cpp
+    sound/legacydriver.h sound/legacydriver.cpp sound/soundmix.h
     sound/snth5.cpp
 
     SpeechManager.cpp)
@@ -483,11 +484,13 @@ set(mman_sources
 
     mman/mman.cpp mman/mmansubr.cpp
     mman/tempmem.cpp
+    mman/memorydispatch.cpp
 )
 source_group(MMan FILES ${mman_sources})
 
 set(time_sources
         time/time.h
+        time/tickspin.h
         time/vbl.h
         time/syncint.h
 
