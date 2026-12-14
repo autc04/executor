@@ -41,6 +41,9 @@ protected:
     {
         const uint16_t words[] = { uint16_t(0x7000 | (selector & 0xFF)), trap, 0x4E75 };
         std::copy(std::begin(words), std::end(words), (GUEST<uint16_t> *)code);
+        /* The code is rewritten for each call, so its old translation goes
+         * first, as a program flushes the cache after writing code. */
+        ROMlib_destroy_blocks(ptr_to_longint(code), sizeof words, false);
         EM_A0 = a0;
         EM_A1 = a1;
         execute68K(ptr_to_longint(code));
