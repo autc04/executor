@@ -483,11 +483,13 @@ set(mman_sources
 
     mman/mman.cpp mman/mmansubr.cpp
     mman/tempmem.cpp
+    mman/memorydispatch.cpp
 )
 source_group(MMan FILES ${mman_sources})
 
 set(time_sources
         time/time.h
+        time/tickspin.h
         time/vbl.h
         time/syncint.h
 

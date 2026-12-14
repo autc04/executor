@@ -2,6 +2,7 @@
 #define __RSYS_PREFS__
 
 #include <string>
+#include <vector>
 #include <stdint.h>
 #include <ExMacTypes.h>
 
@@ -49,6 +50,9 @@ extern uint32_t ROMlib_PrDrvrVers;
 extern uint32_t system_version;
 
 bool SaveConfigFile();
+/* The file names an application's configuration is looked up under, in
+   order: its name, then its creator code, if it has one. */
+std::vector<std::string> configFileNames(const std::string &appname, OSType creator);
 void ParseConfigFile(std::string appname, OSType type);
 
 #define CREATE_SYSTEM_VERSION(a, b, c) \

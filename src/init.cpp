@@ -257,7 +257,7 @@ void Executor::InitLowMem()
     {
         static GUEST<uint16_t> ret = (unsigned short)0x4E75;
 
-        LM(JCrsrTask) = (ProcPtr)&ret;
+        LM(JCrsrTask) = (VoidUPP)&ret;
     }
 
     LM(TheGDevice) = LM(MainDevice) = LM(DeviceList) = nullptr;

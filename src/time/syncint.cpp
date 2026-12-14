@@ -290,6 +290,8 @@ SyncintTimer::~SyncintTimer()
             std::unique_lock<std::mutex> lock(mutex);
             terminate = true;
         }
+        /* A thread with no interrupt scheduled waits without a deadline. */
+        cond.notify_one();
         thread.join();
     }
 #endif
