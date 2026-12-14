@@ -12,8 +12,15 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <stdint.h>
+
+/* write and lseek: Microsoft's C library (MSVC, clang-cl) declares them in
+   <io.h> and has no <unistd.h>; MinGW has <unistd.h>. */
+#if defined(_MSC_VER)
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 #if defined(MACOSX_)
 #include <libc.h>
