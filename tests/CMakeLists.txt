@@ -49,6 +49,8 @@ set(NATIVE_TEST_SOURCES
         prefs_config_names.cpp
         # Animated palette entries; changes the screen's depth.
         palettemgr.cpp
+        # The main screen's GDevice: its mode across a change of depth.
+        gdevice.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp
