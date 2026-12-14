@@ -484,6 +484,7 @@ set(mman_sources
 
     mman/mman.cpp mman/mmansubr.cpp
     mman/tempmem.cpp
+    mman/memorydispatch.cpp
 )
 source_group(MMan FILES ${mman_sources})
 

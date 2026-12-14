@@ -70,6 +70,8 @@ static void gd_setup_main_device()
         GD_FLAGS(gd) &= ~(1 << gdDevType);
 
     GD_TYPE(gd) = (bpp > 8 ? directType : clutType);
+    /* The mode a program compares with the one it wants. */
+    GD_MODE(gd) = mode_from_bpp(bpp);
 
     pixmap_set_pixel_fields(*gd_pixmap, bpp);
 

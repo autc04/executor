@@ -38,6 +38,9 @@ endfunction()
 
 set(NATIVE_TEST_SOURCES
         files_internal.cpp guestvalues.cpp cpu.cpp
+        syncint.cpp
+        # The Virtual Memory Manager without virtual memory.
+        memory_dispatch.cpp
         # The old Sound Driver, driven through its mixer entry point.
         sound_legacy.cpp
         # SndPlayDoubleBuffer through the mixer and in pretend mode.
@@ -49,6 +52,8 @@ set(NATIVE_TEST_SOURCES
         prefs_config_names.cpp
         # Animated palette entries; changes the screen's depth.
         palettemgr.cpp
+        # The main screen's GDevice: its mode across a change of depth.
+        gdevice.cpp
         sane.cpp
         localvolume_macbinary.cpp
         responsiveness.cpp
