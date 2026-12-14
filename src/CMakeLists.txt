@@ -382,6 +382,7 @@ set(sound_sources
     sound/soundfake.h
     
     sound/sounddriver.cpp sound/sound.cpp sound/soundIMVI.cpp sound/soundfake.cpp
+    sound/legacydriver.h sound/legacydriver.cpp sound/soundmix.h
     sound/snth5.cpp
 
     SpeechManager.cpp)
