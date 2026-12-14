@@ -14,40 +14,7 @@
 #if !defined(_MKVOL_INTERNAL_H_)
 #define _MKVOL_INTERNAL_H_
 
-#if defined(__alpha) || defined(i386) || defined(__BORLANDC__) || defined(__x86_64__) || defined(__LITTLE_ENDIAN__)
-#define LITTLEENDIAN
-#elif defined(mc68000) || defined(powerpc) || defined(__ppc__) || defined(__BIG_ENDIAN__)
-#else
-#error "I don't know enough about this machine"
-#endif
-
 #define TICK(str) (((LONGINT)(unsigned char)str[0] << 24) | ((LONGINT)(unsigned char)str[1] << 16) | ((LONGINT)(unsigned char)str[2] << 8) | ((LONGINT)(unsigned char)str[3] << 0))
-
-#if !defined(LITTLEENDIAN)
-
-#define rhs (rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-
-#else /* defined(LITTLEENDIAN) */
-
-#define CWCreal(rhs) \
-    ((signed short)((((rhs) << 8) & 0xFF00) | (((rhs) >> 8) & 0x00FF)))
-
-#define CLCreal(rhs) (((((unsigned int)(rhs)&0x000000FF) << 24) | (((unsigned int)(rhs)&0x0000FF00) << 8) | (((unsigned int)(rhs)&0x00FF0000) >> 8) | (((unsigned int)(rhs)&0xFF000000) >> 24)))
-
-#define rhs CWCreal(rhs)
-#define rhs CWCreal(rhs)
-#define rhs CLCreal(rhs)
-#define rhs CLCreal(rhs)
-#define rhs (rhs)
-#define rhs (rhs)
-
-#endif /* defined(LITTLEENDIAN) */
 
 #define fInvisible 16384
 
