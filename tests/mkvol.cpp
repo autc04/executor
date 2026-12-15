@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ uint32_t u32(size_t at) { return uint32_t(u16(at)) << 16 | u16(at + 2); }
 
 constexpr size_t MDB = 1024;  // the master directory block, sector 2
 constexpr int SECTORS = 1600;  // an 800K floppy
+constexpr size_t NODE = 512;  // a B*-tree node
 
 class Mkvol : public testing::Test
 {
@@ -39,13 +41,18 @@ protected:
         ASSERT_EQ(size_t(SECTORS) * 512, image.size());
     }
 
-    // The byte where the catalog file's B*-tree node `node` starts.
-    size_t catalogNode(uint32_t node)
+    // The byte where the catalog file's B*-tree node `node` starts, if the
+    // whole node lies within the image. The offsets come from the volume
+    // under test, so a bad one must fail a check, not read past the image.
+    std::optional<size_t> catalogNode(uint32_t node)
     {
-        uint32_t blockSize = u32(MDB + 20);  // drAlBlkSiz
-        uint16_t firstBlock = u16(MDB + 28);  // drAlBlSt, in sectors
-        uint16_t start = u16(MDB + 150);  // drCTExtRec[0].xdrStABN
-        return size_t(firstBlock) * 512 + size_t(start) * blockSize + size_t(node) * 512;
+        uint64_t blockSize = u32(MDB + 20);  // drAlBlkSiz
+        uint64_t firstBlock = u16(MDB + 28);  // drAlBlSt, in sectors
+        uint64_t start = u16(MDB + 150);  // drCTExtRec[0].xdrStABN
+        uint64_t at = firstBlock * 512 + start * blockSize + uint64_t(node) * NODE;
+        if(at > image.size() - NODE)
+            return std::nullopt;
+        return size_t(at);
     }
 };
 }
@@ -67,24 +74,33 @@ TEST_F(Mkvol, masterDirectoryBlockIsBigEndian)
 
 TEST_F(Mkvol, catalogHeaderNodeIsBigEndian)
 {
-    size_t node = catalogNode(0);
-    EXPECT_EQ(1, image[node + 8]) << "ndType: the header node";
-    EXPECT_EQ(3, u16(node + 10)) << "ndNRecs: header, user data and map records";
-    EXPECT_EQ(512, u16(node + 14 + 18)) << "bthNodeSize";
-    EXPECT_EQ(37, u16(node + 14 + 20)) << "bthKeyLen: the catalog's maximum key";
-    EXPECT_EQ(14, u16(node + 510)) << "the first record's offset, at the node's end";
+    auto node = catalogNode(0);
+    ASSERT_TRUE(node.has_value()) << "the catalog's header node lies outside the volume";
+    EXPECT_EQ(1, image[*node + 8]) << "ndType: the header node";
+    EXPECT_EQ(3, u16(*node + 10)) << "ndNRecs: header, user data and map records";
+    EXPECT_EQ(512, u16(*node + 14 + 18)) << "bthNodeSize";
+    EXPECT_EQ(37, u16(*node + 14 + 20)) << "bthKeyLen: the catalog's maximum key";
+    EXPECT_EQ(14, u16(*node + 510)) << "the first record's offset, at the node's end";
 }
 
 TEST_F(Mkvol, catalogRootHoldsTheRootFolder)
 {
-    uint32_t root = u32(catalogNode(0) + 14 + 2);  // bthRoot
+    auto header = catalogNode(0);
+    ASSERT_TRUE(header.has_value()) << "the catalog's header node lies outside the volume";
+    uint32_t root = u32(*header + 14 + 2);  // bthRoot
     ASSERT_GT(root, 0u);
-    size_t node = catalogNode(root);
-    EXPECT_EQ(0xFF, image[node + 8]) << "ndType: a leaf node";
-    ASSERT_GE(u16(node + 10), 2) << "ndNRecs: the root folder and its thread";
-    size_t record = node + u16(node + 510);
+    auto node = catalogNode(root);
+    ASSERT_TRUE(node.has_value()) << "the catalog's root node lies outside the volume";
+    EXPECT_EQ(0xFF, image[*node + 8]) << "ndType: a leaf node";
+    ASSERT_GE(u16(*node + 10), 2) << "ndNRecs: the root folder and its thread";
+    // The first record's key, its name included, must lie within the node.
+    size_t offset = u16(*node + 510);
+    ASSERT_LE(offset + 7, NODE) << "the first record's offset";
+    size_t record = *node + offset;
+    size_t nameLength = image[record + 6];
+    ASSERT_LE(offset + 7 + nameLength, NODE) << "ckrCName runs past the node";
     EXPECT_EQ(1u, u32(record + 2)) << "ckrParID: the root folder's parent";
     EXPECT_EQ(std::string("Wasmac Test"),
-              std::string(reinterpret_cast<const char *>(&image[record + 7]), image[record + 6]))
+              std::string(reinterpret_cast<const char *>(&image[record + 7]), nameLength))
         << "ckrCName";
 }
