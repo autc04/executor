@@ -12,8 +12,15 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <stdint.h>
+
+/* write and lseek: Microsoft's C library (MSVC, clang-cl) declares them in
+   <io.h> and has no <unistd.h>; MinGW has <unistd.h>. */
+#if defined(_MSC_VER)
+#include <io.h>
+#else
+#include <unistd.h>
+#endif
 
 #if defined(MACOSX_)
 #include <libc.h>
@@ -24,6 +31,7 @@
 #define write _write /* Yahoo! "_" needed for "binary" output */
 #endif
 
+#include <ExMacTypes.h> /* the "FNDR"_4 literals */
 #include "mkvol_internal.h"
 #include "mkvol.h"
 
@@ -322,7 +330,8 @@ set_key_len(catkey *keyp)
 }
 
 #if !defined(EVENUP)
-#define EVENUP(x) ((void *)(((long)(x) + 1) & ~1))
+/* Through uintptr_t: a long is 32 bits on 64-bit Windows. */
+#define EVENUP(x) ((void *)(((uintptr_t)(x) + 1) & ~(uintptr_t)1))
 #endif /* !defined(EVENUP) */
 
 static int
@@ -331,7 +340,7 @@ write_catalog(info_t *infop)
     char buf[SECSIZE];
     btnode *btp;
     catkey *catkeyp;
-    unsigned short *offsets;
+    Executor::GUEST<uint16_t> *offsets;  /* big-endian, like the nodes */
     directoryrec *dirp;
     threadrec *threadp;
     filerec *filep;
@@ -341,7 +350,7 @@ write_catalog(info_t *infop)
     fill_btblock0(infop, catalog);
 
     /* we use a negative offset */
-    offsets = (unsigned short *)(buf + sizeof(buf));
+    offsets = (Executor::GUEST<uint16_t> *)(buf + sizeof(buf));
 
     btp = (btnode *)buf;
     btp->ndFLink = 0;
