@@ -11,6 +11,7 @@
 #endif
 
 #include <bitset>
+#include <cstring>
 
 struct OffscreenPort
 {
@@ -51,6 +52,32 @@ struct OffscreenPort
             port.portBits.baseAddr[row * port.portBits.rowBytes + offset]);
     }
 };
+
+TEST(QuickDraw, DrawPicturePenPatterns)
+{
+    OffscreenPort port(16, 8);
+    // A version 1 picture paints the left half white, then the right
+    // half with a different pattern on every row.
+    const uint8_t picture[] = {
+        0, 49, 0, 0, 0, 0, 0, 8, 0, 16,
+        0x11, 1,
+        0x09, 0, 0, 0, 0, 0, 0, 0, 0,
+        0x31, 0, 0, 0, 0, 0, 8, 0, 8,
+        0x09, 0x80, 0x40, 0x20, 0x10, 8, 4, 2, 1,
+        0x31, 0, 0, 0, 8, 0, 8, 0, 16,
+        0xff
+    };
+    PaintRect(&port.r);
+    Handle h = NewHandle(sizeof(picture));
+    std::memcpy(*h, picture, sizeof(picture));
+    DrawPicture(reinterpret_cast<PicHandle>(h), &port.r);
+    DisposeHandle(h);
+    for(int row = 0; row < 8; ++row)
+    {
+        EXPECT_EQ(0, port.data(row, 0));
+        EXPECT_EQ(0x80 >> row, port.data(row, 1));
+    }
+}
 
 struct OffscreenWorld
 {
