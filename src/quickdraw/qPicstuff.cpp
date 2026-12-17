@@ -280,7 +280,7 @@ static Size eatpixdata(PixMapPtr pixmap, Boolean *freep);
 static void eatbitdata(BitMap *bp, Boolean packed);
 static void eatRGBColor(RGBColor *rgbp);
 static void eatColorTable(PixMapPtr pixmap);
-static void eatPattern(Pattern pat);
+static void eatPattern(Pattern &pat);
 static void eatPixPat(PixPatHandle pixpat);
 static unsigned short nextop(INTEGER vers);
 
@@ -1402,7 +1402,7 @@ static void eatColorTable(PixMapPtr pixmap)
     }
 }
 
-static void eatPattern(Pattern pat)
+static void eatPattern(Pattern &pat)
 {
     for(int i = 0; i < 8; i++)
         pat.pat[i] = eatByte();
